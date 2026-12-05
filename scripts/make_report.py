@@ -56,7 +56,7 @@ for r in methods:
     fdr_all = np.mean([r["fdr"][str(f)] for f in faults]) * 100
     fdr_det = np.mean([r["fdr"][str(f)] for f in det]) * 100
     delays = [r["delay_min"][str(f)] for f in common]
-    lines.append(f"| {r['method']} | {sup} | {r["far"] * 100:.2f} | {fdr_all:.1f} | {fdr_det:.1f} | "
+    lines.append(f"| {r['method']} | {sup} | {r['far'] * 100:.2f} | {fdr_all:.1f} | {fdr_det:.1f} | "
                  f"{np.mean(delays):.0f} |")
 
 lines.append(f"\n*FAR = false alarm rate on fault-free test runs; FDR = fraction of post-onset samples flagged. "
