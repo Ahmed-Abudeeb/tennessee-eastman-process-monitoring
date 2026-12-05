@@ -245,3 +245,7 @@ app/dashboard.py Streamlit dashboard
 Downs, J. J., & Vogel, E. F. (1993). A plant-wide industrial process control problem. *Computers & Chemical
 Engineering*, 17(3), 245–255. Chiang, L. H., Russell, E. L., & Braatz, R. D. (2001). *Fault Detection and Diagnosis
 in Industrial Systems*. Springer.
+
+## License
+Code: [MIT](LICENSE). Data: the TEP dataset by Rieth et al. (2017) is distributed by Harvard Dataverse under a
+public-domain dedication; only a 2.6 MB demo slice is redistributed here.
