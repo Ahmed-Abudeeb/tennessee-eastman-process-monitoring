@@ -1,6 +1,6 @@
 # Fault detection & soft sensing on the Tennessee Eastman Process
 
-Process-monitoring portfolio project on the **extended Tennessee Eastman Process (TEP) dataset**
+Process-monitoring project on the **extended Tennessee Eastman Process (TEP) dataset**
 (Rieth et al., 2017): 21 scenarios × 500 independent simulation runs, 52 process variables sampled every 3 min.
 
 It compares the classical **multivariate statistical process control** baseline (PCA with Hotelling T² and SPE limits)
