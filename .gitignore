@@ -1,0 +1,9 @@
+# raw & processed data are downloaded / regenerated (see scripts/download_data.py)
+data/raw/
+data/processed/
+results/scores/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.DS_Store
