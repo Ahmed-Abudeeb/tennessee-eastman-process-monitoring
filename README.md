@@ -181,7 +181,8 @@ With the full data prepared, it can replay any of the 1 500 test runs.
 ## 5. How to run
 
 ```bash
-git clone <this repo> && cd tep-fault-detection
+git clone https://github.com/Ahmed-Abudeeb/tennessee-eastman-process-monitoring.git
+cd tennessee-eastman-process-monitoring
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 

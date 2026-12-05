@@ -21,7 +21,7 @@ from pathlib import Path
 DOI = "doi:10.7910/DVN/6C3JR1"
 API = "https://dataverse.harvard.edu/api"
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
-HEADERS = {"User-Agent": "tep-fault-detection-downloader/1.0"}  # default Python UA is rejected
+HEADERS = {"User-Agent": "tep-process-monitoring-downloader/1.0"}  # default Python UA is rejected
 
 
 def _open(url: str, timeout: int):
