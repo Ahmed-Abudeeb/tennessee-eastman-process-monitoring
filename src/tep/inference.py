@@ -22,7 +22,8 @@ class RunScores:
     clf_conf: np.ndarray           # softmax probability of the predicted class
     soft_sensor: np.ndarray        # estimated xmeas_38 (E in product)
     contrib: np.ndarray            # (T, 52) SPE contributions
-    alarm: np.ndarray              # confirmed combined alarm
+    alarm: np.ndarray              # confirmed statistical alarm (PCA T², SPE or autoencoder over limit)
+    clf_alarm: np.ndarray          # confirmed classifier warning (known fault pattern recognised)
 
 
 class Monitor:
@@ -73,4 +74,4 @@ class Monitor:
 
         raw = (t2 > self.pca.t2_lim) | (spe > self.pca.spe_lim) | (np.nan_to_num(ae) > self.ae_lim)
         return RunScores(t2, spe, ae, clf_pred, clf_conf, ss, self.pca.contributions(x),
-                         confirmed(raw, persistence))
+                         confirmed(raw, persistence), confirmed(clf_pred != 0, persistence))

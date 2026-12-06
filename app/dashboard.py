@@ -101,8 +101,11 @@ if c3.button("⟲", help="Reset to t = 0", width="stretch"):
     st.session_state.update(t=0, playing=False)
 st.sidebar.slider("Current sample (3 min each)", 0, T - 1, key="t")
 st.sidebar.markdown(
-    "**Alarm logic** - raw alarm when PCA T², PCA SPE or the autoencoder error exceeds its 99 % "
-    "limit; a plant alarm is raised after **3 consecutive** raw alarms (6 min) to avoid chattering."
+    "**Alarm logic** (each confirmed after **3 consecutive** samples = 6 min, to avoid chattering)\n\n"
+    "🚨 **Alarm** - PCA T², PCA SPE or the autoencoder error is above its 99 % limit. "
+    "Needs no fault history, so it also catches new, never-seen faults.\n\n"
+    "⚠️ **Warning** - statistics are within limits, but the 1D-CNN recognises a known fault "
+    "pattern (catches faults the control system masks, e.g. IDV 5, 10, 16, 19, 20)."
 )
 
 t = int(st.session_state.t)
@@ -112,15 +115,25 @@ onset_h = C.ONSET_TEST * C.SAMPLE_MIN / 60 if fault else None
 
 # ------------------------------------------------------------------------------ status banner
 st.title("TEP online fault detection")
-alarm_now = bool(s.alarm[t])
-if alarm_now:
-    diag = int(s.clf_pred[t])
+
+
+def event_start(flags: np.ndarray, t: int) -> int:
+    """First sample of the event (run of True values) that is active at time t."""
+    quiet = np.flatnonzero(~flags[: t + 1])
+    return quiet[-1] + 1 if len(quiet) else 0
+
+
+diag = int(s.clf_pred[t])
+if s.alarm[t]:
     diag_txt = (f"classifier suggests **IDV({diag})** - {C.FAULT_DESCRIPTIONS[diag]} "
                 f"(p = {s.clf_conf[t]:.2f})" if diag else "classifier: pattern not recognised (possible new fault)")
-    quiet = np.flatnonzero(~s.alarm[: t + 1])
-    start = quiet[-1] + 1 if len(quiet) else 0  # start of the current alarm event
+    start = event_start(s.alarm, t)
     st.error(f"🚨 **ALARM** active since {start * C.SAMPLE_MIN / 60:.2f} h "
              f"(for {(t - start) * C.SAMPLE_MIN / 60:.1f} h) · {diag_txt}")
+elif s.clf_alarm[t]:
+    start = event_start(s.clf_alarm, t)
+    st.warning(f"⚠️ **WARNING** since {start * C.SAMPLE_MIN / 60:.2f} h · statistics within limits, but the "
+               f"classifier recognises **IDV({diag})** - {C.FAULT_DESCRIPTIONS[diag]} (p = {s.clf_conf[t]:.2f})")
 else:
     st.success(f"✅ **Normal** · t = {now_h:.2f} h (sample {t})")
 
@@ -171,17 +184,18 @@ fig.update_layout(height=300, margin=dict(l=10, r=10, t=30, b=10), xaxis=dict(ra
                   title=dict(text="1D-CNN fault diagnosis (1-h window)", x=0, font_size=14))
 b.plotly_chart(fig, width="stretch")
 
-# alarm event log
-edges = np.diff(np.r_[0, s.alarm[: t + 1].astype(int), 0])
-starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
-if len(starts):
-    log = pd.DataFrame({
-        "start (h)": starts * C.SAMPLE_MIN / 60,
-        "duration (min)": (ends - starts) * C.SAMPLE_MIN,
-        "diagnosis at start": [f"IDV({s.clf_pred[i]})" if s.clf_pred[i] else "normal/unknown" for i in starts],
-    }).round(2)
-    with st.expander(f"Alarm log ({len(starts)} events)", expanded=False):
-        st.dataframe(log, width="stretch")
+# alarm / warning event log
+rows = []
+for kind, flags in (("🚨 alarm (statistics)", s.alarm), ("⚠️ warning (classifier)", s.clf_alarm)):
+    edges = np.diff(np.r_[0, flags[: t + 1].astype(int), 0])
+    for a0, a1 in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
+        rows.append({"type": kind, "start (h)": round(a0 * C.SAMPLE_MIN / 60, 2),
+                     "duration (min)": (a1 - a0) * C.SAMPLE_MIN,
+                     "diagnosis at start": f"IDV({s.clf_pred[a0]})" if s.clf_pred[a0] else "normal/unknown"})
+if rows:
+    log = pd.DataFrame(rows).sort_values("start (h)")
+    with st.expander(f"Alarm & warning log ({len(rows)} events)", expanded=False):
+        st.dataframe(log, width="stretch", hide_index=True)
 
 if st.session_state.playing:
     if t < T - 1:

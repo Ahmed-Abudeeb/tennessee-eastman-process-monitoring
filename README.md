@@ -1,5 +1,7 @@
 # Fault detection & soft sensing on the Tennessee Eastman Process
 
+[![tests](https://github.com/Ahmed-Abudeeb/tennessee-eastman-process-monitoring/actions/workflows/tests.yml/badge.svg)](https://github.com/Ahmed-Abudeeb/tennessee-eastman-process-monitoring/actions/workflows/tests.yml)
+
 Process-monitoring project on the **extended Tennessee Eastman Process (TEP) dataset**
 (Rieth et al., 2017): 21 scenarios × 500 independent simulation runs, 52 process variables sampled every 3 min.
 
@@ -167,8 +169,12 @@ capped well below 1 because part of the analyzer signal is measurement noise.
 
 `app/dashboard.py` replays any test run at the plant's 3-minute cadence:
 * PCA T², SPE and autoencoder error with their 99 % limits;
-* a **plant alarm** when any statistic is above its limit for 3 consecutive samples, with an alarm event log;
-* **fault diagnosis** from the 1D-CNN and its confidence;
+* a **two-tier alarm**, each confirmed after 3 consecutive samples (6 min):
+  * 🚨 **alarm**: PCA T², SPE or autoencoder error above its 99 % limit. Needs no fault history, so it also catches
+    faults never seen before;
+  * ⚠️ **warning**: statistics are within limits, but the 1D-CNN recognises a known fault pattern. This catches faults
+    the control system masks from the statistics, e.g. IDV(5) once the controller has compensated;
+* **fault diagnosis** from the 1D-CNN and its confidence, plus an alarm & warning event log;
 * **SPE contribution plot** pointing to the variables that broke the correlation structure (where to look first);
 * soft-sensor estimate vs. the 15-min analyzer.
 
@@ -180,18 +186,31 @@ With the full data prepared, it can replay any of the 1 500 test runs.
 
 ## 5. How to run
 
+Requires Python ≥ 3.10. No GPU needed.
+
 ```bash
 git clone https://github.com/Ahmed-Abudeeb/tennessee-eastman-process-monitoring.git
 cd tennessee-eastman-process-monitoring
-python -m venv .venv && source .venv/bin/activate
+
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build, ~200 MB instead of several GB
 pip install -r requirements.txt
 
-# Dashboard only (uses committed models + demo slice, no download needed)
+# Dashboard only (committed models + demo slice, no download needed) -> http://localhost:8501
 streamlit run app/dashboard.py
 
-# Full pipeline (~1.4 GB download, ~1 h on a 4-core CPU, no GPU needed)
+# Tests (metrics, PCA limits, RData reader, dashboard smoke test on all 21 scenarios)
+python -m pytest tests
+
+# Full pipeline (~1.4 GB download, ~1 h on a 4-core CPU)
 bash scripts/run_all.sh
 ```
+
+**Anaconda users:** replace the `venv` lines with `conda create -n tep python=3.11 -y && conda activate tep`
+(in Anaconda Prompt on Windows), then run the same `pip install` lines inside that environment.
+On Windows, run `scripts/run_all.sh` from Git Bash, or run its `python scripts/...` lines one by one.
 
 Or step by step:
 
@@ -232,6 +251,7 @@ results/
   models/        trained weights (2.2 MB total)
   results_tables.md
 app/dashboard.py Streamlit dashboard
+tests/           pytest suite (also run by GitHub Actions on every push)
 ```
 
 ## 7. Limitations and next steps
