@@ -12,6 +12,22 @@ that replays plant data and raises alarms in real time.
 
 ![Dashboard replaying fault IDV(1)](results/figures/dashboard.png)
 
+<details>
+<summary><b>Key terms</b> (click to expand)</summary>
+
+| Term | Meaning |
+|---|---|
+| **IDV(k)** | Fault number *k* of the TEP benchmark (1 to 20), e.g. IDV(1) = A/C feed ratio step. Full list in [section 1](#the-20-faults) |
+| **PCA** | Principal component analysis: compresses 52 correlated variables into a few components learned from normal operation |
+| **T²** (Hotelling) | How far the process has moved *inside* the normal correlation pattern (unusually large but consistent moves) |
+| **SPE** (Q statistic) | How badly the process *breaks* the normal correlation pattern (variables no longer move together as usual) |
+| **FAR** | False alarm rate: share of normal samples wrongly flagged (lower is better) |
+| **FDR** | Fault detection rate: share of samples after a fault starts that are correctly flagged (higher is better) |
+| **Soft sensor** | A model that estimates a hard-to-measure variable (here a product composition) from easy, fast measurements |
+| **Macro-F1** | Classification score averaged equally over all classes, so rare classes count as much as common ones |
+
+</details>
+
 ## Headline results (unseen test runs)
 
 | | Result |
@@ -32,11 +48,34 @@ Chemical plants run on distributed control systems that keep controlled variable
 Univariate alarm limits miss this. Multivariate monitoring catches it because the *correlation structure* between
 variables changes.
 
+### The plant
+
+The Tennessee Eastman Process (Downs & Vogel, 1993) is a realistic simulation of an industrial chemical plant,
+built by Eastman Chemical as a public benchmark for process control and monitoring. Gaseous reactants A, C, D
+and E react to the liquid products G and H (plus by-product F) in five main units:
+
+```mermaid
+flowchart LR
+    A["A feed (1)"] --> R
+    D["D feed (2)"] --> R
+    E["E feed (3)"] --> R
+    R[Reactor] -->|"(7)"| CD[Condenser] --> S[Vapour/liquid separator]
+    S -->|vapour| K[Compressor] -->|"recycle (8)"| R
+    S -->|"purge (9)"| P((Purge))
+    S -->|"liquid (10)"| ST[Stripper]
+    AC["A + C feed (4)"] --> ST
+    ST -->|"overhead (5)"| R
+    ST -->|"product G, H (11)"| PR((Product))
+```
+
+Numbers in brackets are stream numbers. 22 continuous measurements (flows, temperatures, pressures, levels),
+19 composition analyzers and 11 valve positions are recorded every 3 minutes.
+
 Two practical questions are addressed:
 
-1. **Detection / diagnosis** - how early and how reliably can an abnormal situation be flagged, and can its root
+1. **Detection and diagnosis:** how early and how reliably can an abnormal situation be flagged, and can its root
    cause be named?
-2. **Soft sensing** - product composition is measured by an on-line gas chromatograph that reports only every
+2. **Soft sensing:** product composition is measured by an on-line gas chromatograph that reports only every
    15 min with a 15 min dead time. Can cheap, fast measurements (flows, temperatures, pressures, levels, valve
    positions) estimate it every 3 min?
 
@@ -52,6 +91,23 @@ for Anomaly Detection Evaluation*. Harvard Dataverse, doi:10.7910/DVN/6C3JR1](ht
 | Faulty_Training | 20 faults × 500 runs × 25 h, fault at 1 h | 100 runs per fault (80 train / 20 val) |
 | FaultFree_Testing | 500 runs × 48 h | all 500 (false-alarm rate) |
 | Faulty_Testing | 20 faults × 500 runs × 48 h, fault at 8 h | 50 runs per fault (detection rate) |
+
+### The 20 faults
+
+| IDV | Disturbance | IDV | Disturbance |
+|---|---|---|---|
+| 1 | A/C feed ratio, B composition constant (step) | 11 | Reactor cooling water inlet temperature (random) |
+| 2 | B composition, A/C ratio constant (step) | 12 | Condenser cooling water inlet temperature (random) |
+| 3 | D feed temperature (step) | 13 | Reaction kinetics (slow drift) |
+| 4 | Reactor cooling water inlet temperature (step) | 14 | Reactor cooling water valve (sticking) |
+| 5 | Condenser cooling water inlet temperature (step) | 15 | Condenser cooling water valve (sticking) |
+| 6 | A feed loss (step) | 16 | Unknown |
+| 7 | C header pressure loss, reduced availability (step) | 17 | Unknown |
+| 8 | A, B, C feed composition (random) | 18 | Unknown |
+| 9 | D feed temperature (random) | 19 | Unknown |
+| 10 | C feed temperature (random) | 20 | Unknown |
+
+"Unknown" faults were left unspecified by the benchmark authors on purpose, to test monitoring without process knowledge.
 
 The original Braatz TEP data has a single run per fault. The extended set has hundreds of independently seeded runs,
 so the metrics below are averages over many simulations rather than single anecdotes.
@@ -131,8 +187,8 @@ FDR ≥ 75 % (IDV 1, 2, 6, 7, 8, 12, 13, 14, 18). Per-fault numbers: [`results/r
   steady state. The fault persists as a 1.9 σ shift in the condenser valve (`xmv_11`), a pattern the classifier
   learned to recognise.
   The price: classifiers need **labelled historical faults**, and they can only recognise faults they were trained on.
-  That's why the dashboard runs both. Unsupervised statistics raise the alarm (and catch novel faults); the
-  classifier proposes a diagnosis.
+  That's why the dashboard runs both. Unsupervised statistics raise the alarm (and catch faults never seen before);
+  the classifier names the fault, and raises a warning on its own when a known fault hides from the statistics.
 
 ![T², SPE and autoencoder error for a step fault and a random-variation fault](results/figures/monitoring_charts.png)
 
@@ -262,10 +318,15 @@ tests/           pytest suite (also run by GitHub Actions on every push)
 * Detection delay could be improved with EWMA- or CUSUM-filtered statistics, and slow faults with dynamic PCA
   (lagged variables).
 
-## Reference
-Downs, J. J., & Vogel, E. F. (1993). A plant-wide industrial process control problem. *Computers & Chemical
-Engineering*, 17(3), 245–255. Chiang, L. H., Russell, E. L., & Braatz, R. D. (2001). *Fault Detection and Diagnosis
-in Industrial Systems*. Springer.
+## References
+* Downs, J. J., & Vogel, E. F. (1993). A plant-wide industrial process control problem. *Computers & Chemical
+  Engineering*, 17(3), 245–255.
+* Rieth, C. A., Amsel, B. D., Tran, R., & Cook, M. B. (2017). Additional Tennessee Eastman Process simulation data
+  for anomaly detection evaluation. Harvard Dataverse, [doi:10.7910/DVN/6C3JR1](https://doi.org/10.7910/DVN/6C3JR1).
+* Chiang, L. H., Russell, E. L., & Braatz, R. D. (2001). *Fault Detection and Diagnosis in Industrial Systems*.
+  Springer.
+* Jackson, J. E., & Mudholkar, G. S. (1979). Control procedures for residuals associated with principal component
+  analysis. *Technometrics*, 21(3), 341–349.
 
 ## License
 Code: [MIT](LICENSE). Data: the TEP dataset by Rieth et al. (2017) is distributed by Harvard Dataverse under a

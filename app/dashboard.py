@@ -78,7 +78,7 @@ src, ff_runs, ft_runs = load_runs()
 st.sidebar.title("🏭 TEP process monitor")
 st.sidebar.caption(f"Data: {src}")
 fault = st.sidebar.selectbox("Scenario", range(21),
-                             format_func=lambda f: f"{'Normal' if f == 0 else f'IDV({f})'} - {C.FAULT_DESCRIPTIONS[f]}",
+                             format_func=lambda f: f"{'Normal' if f == 0 else f'IDV({f})'}: {C.FAULT_DESCRIPTIONS[f]}",
                              index=1)
 n_runs = ff_runs.shape[0] if fault == 0 else ft_runs.shape[1]
 run = st.sidebar.number_input("Simulation run", 0, n_runs - 1, 0) if n_runs > 1 else 0
@@ -102,9 +102,9 @@ if c3.button("⟲", help="Reset to t = 0", width="stretch"):
 st.sidebar.slider("Current sample (3 min each)", 0, T - 1, key="t")
 st.sidebar.markdown(
     "**Alarm logic** (each confirmed after **3 consecutive** samples = 6 min, to avoid chattering)\n\n"
-    "🚨 **Alarm** - PCA T², PCA SPE or the autoencoder error is above its 99 % limit. "
+    "🚨 **Alarm:** PCA T², PCA SPE or the autoencoder error is above its 99 % limit. "
     "Needs no fault history, so it also catches new, never-seen faults.\n\n"
-    "⚠️ **Warning** - statistics are within limits, but the 1D-CNN recognises a known fault "
+    "⚠️ **Warning:** statistics are within limits, but the 1D-CNN recognises a known fault "
     "pattern (catches faults the control system masks, e.g. IDV 5, 10, 16, 19, 20)."
 )
 
@@ -125,7 +125,7 @@ def event_start(flags: np.ndarray, t: int) -> int:
 
 diag = int(s.clf_pred[t])
 if s.alarm[t]:
-    diag_txt = (f"classifier suggests **IDV({diag})** - {C.FAULT_DESCRIPTIONS[diag]} "
+    diag_txt = (f"classifier suggests **IDV({diag})**: {C.FAULT_DESCRIPTIONS[diag]} "
                 f"(p = {s.clf_conf[t]:.2f})" if diag else "classifier: pattern not recognised (possible new fault)")
     start = event_start(s.alarm, t)
     st.error(f"🚨 **ALARM** active since {start * C.SAMPLE_MIN / 60:.2f} h "
@@ -133,7 +133,7 @@ if s.alarm[t]:
 elif s.clf_alarm[t]:
     start = event_start(s.clf_alarm, t)
     st.warning(f"⚠️ **WARNING** since {start * C.SAMPLE_MIN / 60:.2f} h · statistics within limits, but the "
-               f"classifier recognises **IDV({diag})** - {C.FAULT_DESCRIPTIONS[diag]} (p = {s.clf_conf[t]:.2f})")
+               f"classifier recognises **IDV({diag})**: {C.FAULT_DESCRIPTIONS[diag]} (p = {s.clf_conf[t]:.2f})")
 else:
     st.success(f"✅ **Normal** · t = {now_h:.2f} h (sample {t})")
 

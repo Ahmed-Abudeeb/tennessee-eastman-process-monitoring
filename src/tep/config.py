@@ -42,7 +42,7 @@ FAULT_DESCRIPTIONS = {
     4: "Reactor cooling water inlet temperature (step)",
     5: "Condenser cooling water inlet temperature (step)",
     6: "A feed loss (step)",
-    7: "C header pressure loss - reduced availability (step)",
+    7: "C header pressure loss, reduced availability (step)",
     8: "A, B, C feed composition (random variation)",
     9: "D feed temperature (random variation)",
     10: "C feed temperature (random variation)",

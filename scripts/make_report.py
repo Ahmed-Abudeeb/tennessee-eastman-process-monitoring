@@ -74,7 +74,7 @@ for f in faults:
 # heatmap figure
 mat = np.array([[r["fdr"][str(f)] for f in faults] for r in methods])
 fig, ax = plt.subplots(figsize=(11, 0.55 * len(methods) + 1.4))
-im = ax.imshow(mat, cmap="Blues", vmin=0, vmax=1, aspect="auto")
+im = ax.imshow(mat * 100, cmap="Blues", vmin=0, vmax=100, aspect="auto")
 ax.set_xticks(range(20), [str(f) for f in faults])
 ax.set_yticks(range(len(methods)), [r["method"] for r in methods])
 ax.set_xlabel("Fault IDV(k)")
@@ -86,8 +86,10 @@ for i in range(mat.shape[0]):
 for k, f in enumerate(faults):
     if f in C.UNDETECTABLE_FAULTS:
         ax.get_xticklabels()[k].set_color(MUTED)
-ax.set_title("Fault detection rate (%) on unseen test runs - grey faults: no observable signature")
-fig.colorbar(im, ax=ax, fraction=0.02, pad=0.01).outline.set_visible(False)
+ax.set_title("Fault detection rate (%) on unseen test runs (grey faults: no observable signature)")
+cb = fig.colorbar(im, ax=ax, fraction=0.02, pad=0.01)
+cb.outline.set_visible(False)
+cb.set_label("detection rate (%)")
 fig.savefig(C.FIG_DIR / "detection_rate_heatmap.png")
 plt.close(fig)
 
@@ -118,7 +120,7 @@ for col, f in enumerate((1, 11)):
         if row == 0:
             ax.set_title(f"IDV({f}): {C.FAULT_DESCRIPTIONS[f]}", fontsize=10)
         if row == 2:
-            ax.set_xlabel("time (h)  -  fault introduced at 8 h (dotted)")
+            ax.set_xlabel("time (h), fault introduced at 8 h (dotted line)")
 fig.tight_layout()
 fig.savefig(C.FIG_DIR / "monitoring_charts.png")
 plt.close(fig)
@@ -144,7 +146,7 @@ for tag, label in (("clf_cnn", "1D-CNN"), ("clf_lstm", "LSTM")):
                         color="white" if cmn[i, k] > 0.6 else INK)
     ax.set_xlabel("predicted class (N = normal)")
     ax.set_ylabel("true class")
-    ax.set_title(f"{label} classifier - row-normalised confusion (%), accuracy {cls['accuracy'] * 100:.1f} %")
+    ax.set_title(f"{label} classifier: row-normalised confusion (%), accuracy {cls['accuracy'] * 100:.1f} %")
     fig.savefig(C.FIG_DIR / f"confusion_{tag}.png")
     plt.close(fig)
 
@@ -168,7 +170,7 @@ for tag, label in (("clf_cnn", "1D-CNN"), ("clf_lstm", "LSTM")):
 # ------------------------------------------------------------------ soft sensor
 ss = j("soft_sensor")
 if ss:
-    lines += [f"\n## Soft sensor - {ss['target']} from 33 cheap measurements (no analyzers)\n",
+    lines += [f"\n## Soft sensor: {ss['target']} from 33 cheap measurements (no analyzers)\n",
               "| Model | RMSE normal (mol %) | R² normal | RMSE during faults (mol %) | R² during faults |",
               "|---|---|---|---|---|"]
     for name, r in ss["results"].items():

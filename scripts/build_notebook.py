@@ -6,7 +6,7 @@ import nbformat as nbf
 nb = nbf.v4.new_notebook()
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = [
-    md("# Tennessee Eastman Process - walkthrough\n\n"
+    md("# Tennessee Eastman Process walkthrough\n\n"
        "Exploration of the extended TEP dataset (Rieth et al., 2017) and a tour of the results produced by "
        "`scripts/run_all.sh`. Requires `data/processed/` (run `scripts/download_data.py` and "
        "`scripts/prepare_data.py` first)."),
@@ -29,7 +29,7 @@ cells = [
          "    ax.set_title(C.VARIABLE_DESCRIPTIONS[C.VARIABLES[i]], fontsize=9, loc='left')\n"
          "axes[0].legend(); axes[-1].set_xlabel('time (h)'); plt.tight_layout()"),
     md("IDV(4) (reactor cooling-water step) is almost invisible in reactor temperature because the control loop "
-       "compensates - the fault shows up in the **cooling-water valve** (xmv_10). This is why multivariate monitoring "
+       "compensates, and the fault shows up in the **cooling-water valve** (xmv_10). This is why multivariate monitoring "
        "beats univariate limits: the controller hides faults from the controlled variables."),
     md("## 2. PCA baseline"),
     code("pca = json.load(open('../results/metrics/pca.json'))\nev = np.array(pca['eigval'])\n"

@@ -21,7 +21,7 @@
 | IDV(4) | Reactor cooling water inlet temperature (step) | 29 | **100** | 100 | 97 | 100 | 100 |
 | IDV(5) | Condenser cooling water inlet temperature (step) | 23 | 15 | 17 | 11 | 100 | **100** |
 | IDV(6) | A feed loss (step) | 99 | **100** | **100** | **100** | 99 | 99 |
-| IDV(7) | C header pressure loss - reduced availability (step) | **100** | **100** | **100** | **100** | 99 | 99 |
+| IDV(7) | C header pressure loss, reduced availability (step) | **100** | **100** | **100** | **100** | 99 | 99 |
 | IDV(8) | A, B, C feed composition (random variation) | 97 | 90 | 96 | 94 | 97 | **97** |
 | IDV(9) | D feed temperature (random variation) | 1 | **1** | 1 | 1 | 0 | 1 |
 | IDV(10) | C feed temperature (random variation) | 18 | 30 | 17 | 4 | **96** | 95 |
@@ -47,7 +47,7 @@
 
 LSTM per-class recall (%): N 100, IDV(1) 100, IDV(2) 100, IDV(4) 100, IDV(5) 100, IDV(6) 99, IDV(7) 100, IDV(8) 98, IDV(10) 97, IDV(11) 100, IDV(12) 87, IDV(13) 95, IDV(14) 100, IDV(16) 98, IDV(17) 98, IDV(18) 95, IDV(19) 100, IDV(20) 97
 
-## Soft sensor - xmeas_38 (E in product, mol %) from 33 cheap measurements (no analyzers)
+## Soft sensor: xmeas_38 (E in product, mol %) from 33 cheap measurements (no analyzers)
 
 | Model | RMSE normal (mol %) | R² normal | RMSE during faults (mol %) | R² during faults |
 |---|---|---|---|---|
